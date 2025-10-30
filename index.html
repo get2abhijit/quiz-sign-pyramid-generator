@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Pyramid Puzzle</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 800px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 25px;
+            font-size: 0.9em;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        label {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        input[type="number"] {
+            padding: 8px 12px;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            font-size: 16px;
+            width: 80px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .pyramid-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 30px 0;
+            gap: 15px;
+        }
+        
+        .pyramid-row {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        
+        .box {
+            width: 60px;
+            height: 60px;
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+            background: white;
+        }
+        
+        .box:hover {
+            background: #f0f0ff;
+            transform: scale(1.05);
+        }
+        
+        .box.filled {
+            background: #e8ecff;
+        }
+        
+        .box.correct {
+            background: #d4edda;
+            border-color: #28a745;
+            color: #28a745;
+        }
+        
+        .box.incorrect {
+            background: #f8d7da;
+            border-color: #dc3545;
+            color: #dc3545;
+        }
+        
+        .box.readonly {
+            background: #667eea;
+            color: white;
+            cursor: default;
+        }
+        
+        .box.readonly:hover {
+            transform: none;
+        }
+        
+        .message {
+            text-align: center;
+            font-size: 18px;
+            font-weight: 600;
+            margin: 20px 0;
+            min-height: 30px;
+        }
+        
+        .message.success {
+            color: #28a745;
+        }
+        
+        .message.error {
+            color: #dc3545;
+        }
+        
+        .instructions {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .instructions h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .instructions p {
+            color: #555;
+            line-height: 1.6;
+            margin-bottom: 8px;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        @media (max-width: 600px) {
+            .box {
+                width: 50px;
+                height: 50px;
+                font-size: 24px;
+            }
+            
+            h1 {
+                font-size: 1.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔺 Sign Pyramid Puzzle</h1>
+        <p class="subtitle">Multiply consecutive signs to fill the pyramid!</p>
+        
+        <div class="instructions">
+            <h3>How to Play:</h3>
+            <p>• The bottom row shows + and - signs</p>
+            <p>• Each box above is the result of multiplying the two signs directly below it</p>
+            <p>• Rules: (+)×(+)=+, (-)×(-)=+, (+)×(-)=-</p>
+            <p>• Click/tap empty boxes to cycle through +, -, and empty</p>
+            <p>• Fill all boxes correctly to win!</p>
+        </div>
+        
+        <div class="controls">
+            <label for="size">Pyramid Size:</label>
+            <input type="number" id="size" min="3" max="8" value="5">
+            <button onclick="generatePuzzle()">New Puzzle</button>
+        </div>
+        
+        <div class="pyramid-container" id="pyramid"></div>
+        
+        <div class="message" id="message"></div>
+        
+        <div class="button-group">
+            <button onclick="checkAnswer()">Check Answer</button>
+            <button onclick="clearPlayer()">Clear My Answers</button>
+            <button onclick="showSolution()">Show Solution</button>
+        </div>
+    </div>
+    
+    <script>
+        let solution = [];
+        let playerAnswers = [];
+        let size = 5;
+        
+        function generatePuzzle() {
+            size = parseInt(document.getElementById('size').value);
+            if (size < 3) size = 3;
+            if (size > 8) size = 8;
+            document.getElementById('size').value = size;
+            
+            // Generate random bottom row
+            solution = [];
+            const bottomRow = [];
+            for (let i = 0; i < size; i++) {
+                bottomRow.push(Math.random() < 0.5 ? '+' : '-');
+            }
+            solution.push(bottomRow);
+            
+            // Calculate all rows above
+            for (let row = 1; row < size; row++) {
+                const newRow = [];
+                const prevRow = solution[row - 1];
+                for (let i = 0; i < prevRow.length - 1; i++) {
+                    const sign1 = prevRow[i];
+                    const sign2 = prevRow[i + 1];
+                    // Multiplication rules: same signs = +, different signs = -
+                    newRow.push(sign1 === sign2 ? '+' : '-');
+                }
+                solution.push(newRow);
+            }
+            
+            // Initialize player answers (empty except bottom row)
+            playerAnswers = solution.map((row, idx) => 
+                idx === 0 ? [...row] : row.map(() => '')
+            );
+            
+            renderPyramid();
+            document.getElementById('message').textContent = '';
+            document.getElementById('message').className = 'message';
+        }
+        
+        function renderPyramid() {
+            const pyramid = document.getElementById('pyramid');
+            pyramid.innerHTML = '';
+            
+            for (let i = size - 1; i >= 0; i--) {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'pyramid-row';
+                
+                for (let j = 0; j < solution[i].length; j++) {
+                    const box = document.createElement('div');
+                    box.className = 'box';
+                    
+                    if (i === 0) {
+                        // Bottom row - show the signs (readonly)
+                        box.textContent = solution[i][j];
+                        box.classList.add('readonly');
+                    } else {
+                        // Other rows - player can fill
+                        box.textContent = playerAnswers[i][j];
+                        if (playerAnswers[i][j]) {
+                            box.classList.add('filled');
+                        }
+                        box.onclick = () => toggleSign(i, j);
+                    }
+                    
+                    rowDiv.appendChild(box);
+                }
+                
+                pyramid.appendChild(rowDiv);
+            }
+        }
+        
+        function toggleSign(row, col) {
+            const current = playerAnswers[row][col];
+            if (current === '') {
+                playerAnswers[row][col] = '+';
+            } else if (current === '+') {
+                playerAnswers[row][col] = '-';
+            } else {
+                playerAnswers[row][col] = '';
+            }
+            renderPyramid();
+        }
+        
+        function checkAnswer() {
+            let allCorrect = true;
+            let allFilled = true;
+            
+            // Check if all boxes are filled
+            for (let i = 1; i < size; i++) {
+                for (let j = 0; j < solution[i].length; j++) {
+                    if (playerAnswers[i][j] === '') {
+                        allFilled = false;
+                        break;
+                    }
+                }
+            }
+            
+            if (!allFilled) {
+                document.getElementById('message').textContent = 'Please fill all boxes first!';
+                document.getElementById('message').className = 'message error';
+                return;
+            }
+            
+            // Check correctness and highlight
+            const pyramid = document.getElementById('pyramid');
+            const rows = pyramid.children;
+            
+            for (let i = 1; i < size; i++) {
+                const rowDiv = rows[size - 1 - i];
+                const boxes = rowDiv.children;
+                
+                for (let j = 0; j < solution[i].length; j++) {
+                    if (playerAnswers[i][j] !== solution[i][j]) {
+                        allCorrect = false;
+                        boxes[j].classList.add('incorrect');
+                        boxes[j].classList.remove('correct');
+                    } else {
+                        boxes[j].classList.add('correct');
+                        boxes[j].classList.remove('incorrect');
+                    }
+                }
+            }
+            
+            if (allCorrect) {
+                document.getElementById('message').textContent = '🎉 Perfect! You solved it correctly!';
+                document.getElementById('message').className = 'message success';
+            } else {
+                document.getElementById('message').textContent = '❌ Some boxes are incorrect. Try again!';
+                document.getElementById('message').className = 'message error';
+            }
+        }
+        
+        function clearPlayer() {
+            playerAnswers = solution.map((row, idx) => 
+                idx === 0 ? [...row] : row.map(() => '')
+            );
+            renderPyramid();
+            document.getElementById('message').textContent = '';
+            document.getElementById('message').className = 'message';
+        }
+        
+        function showSolution() {
+            playerAnswers = solution.map(row => [...row]);
+            renderPyramid();
+            document.getElementById('message').textContent = '💡 Solution revealed!';
+            document.getElementById('message').className = 'message';
+        }
+        
+        // Generate initial puzzle
+        generatePuzzle();
+    </script>
+</body>
+</html>
